@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Akses dengan Password</title>
+  <style>
+    :root{--bg:#0f1724;--card:#0b1220;--accent:#06b6d4;--text:#e6eef6}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial}
+    body{background:linear-gradient(180deg,#071024 0%,#0c1b2b 100%);display:flex;align-items:center;justify-content:center;color:var(--text)}
+    .card{width:100%;max-width:420px;padding:28px;border-radius:12px;background:rgba(255,255,255,0.03);box-shadow:0 6px 24px rgba(2,6,23,0.6);text-align:center}
+    h1{margin:0 0 8px;font-size:20px}
+    p.sub{margin:0 0 18px;color:rgba(230,238,246,0.75);font-size:14px}
+    input[type="password"]{width:100%;padding:12px 14px;border-radius:8px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.02);color:var(--text);font-size:15px;box-sizing:border-box}
+    button{margin-top:12px;width:100%;padding:12px;border-radius:8px;border:0;background:linear-gradient(90deg,var(--accent),#7c3aed);color:#021124;font-weight:700;cursor:pointer;font-size:15px}
+    .msg{margin-top:12px;font-size:13px;height:18px}
+    .small{margin-top:10px;font-size:12px;color:rgba(230,238,246,0.6)}
+    .link{color:var(--accent);text-decoration:underline;cursor:pointer}
+    .footer{margin-top:14px;font-size:12px;color:rgba(230,238,246,0.55)}
+    .hint{margin-top:10px;font-size:12px;color:rgba(230,238,246,0.45)}
+    code{background:rgba(255,255,255,0.03);padding:2px 6px;border-radius:6px}
+  </style>
+</head>
+<body>
+  <div class="card" role="main" aria-labelledby="t">
+    <h1 id="t">Masukkan Password untuk Akses</h1>
+    <p class="sub">Masukkan password yang diberikan untuk membuka folder Google Drive.</p>
+
+    <form id="pwForm" onsubmit="return false;">
+      <input id="pw" type="password" placeholder="Password" autocomplete="current-password" />
+      <button id="submitBtn" type="submit">Buka Link</button>
+    </form>
+
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="small">Jika link tidak terbuka otomatis, <span id="openManual" class="link" style="display:none">klik di sini</span>.</div>
+    <div class="footer">Proteksi: <strong>client-side only</strong> — bukan proteksi aman untuk data sensitif.</div>
+    <div class="hint">Tips: ganti nilai di <code>const correctPassword</code> jika ingin diubah lagi.</div>
+  </div>
+
+  <script>
+    // === CONFIGURE HERE ===
+    // Password sudah di-set sesuai permintaan
+    const correctPassword = "@Jogja2025";
+    const driveLink = "https://drive.google.com/drive/folders/1zK_O63Y9MRaqfP0OKLjZzUNqOOzvvhBj?usp=sharing";
+    // ======================
+
+    const pwInput = document.getElementById("pw");
+    const form = document.getElementById("pwForm");
+    const msg = document.getElementById("msg");
+    const openManual = document.getElementById("openManual");
+
+    // simple attempt limit (per tab)
+    const MAX_ATTEMPTS = 5;
+    if (!sessionStorage.getItem("attempts")) sessionStorage.setItem("attempts", "0");
+
+    form.addEventListener("submit", tryPassword);
+    pwInput.addEventListener("keydown", (e)=>{ if(e.key === "Enter") tryPassword(); });
+
+    function tryPassword(){
+      const attempts = Number(sessionStorage.getItem("attempts") || "0");
+      if(attempts >= MAX_ATTEMPTS){
+        msg.style.color = "#ffb4b4";
+        msg.textContent = "Terlalu banyak percobaan. Tutup tab ini lalu buka kembali untuk mencoba lagi.";
+        return;
+      }
+
+      const val = pwInput.value || "";
+      if(val === correctPassword){
+        msg.style.color = "lightgreen";
+        msg.textContent = "Password benar — membuka folder...";
+        openManual.style.display = "inline";
+        openManual.onclick = ()=> window.open(driveLink, "_blank");
+        // buka di tab baru
+        setTimeout(()=> {
+          window.open(driveLink, "_blank");
+        }, 600);
+        sessionStorage.removeItem("attempts");
+      } else {
+        sessionStorage.setItem("attempts", String(attempts + 1));
+        msg.style.color = "#ffb4b4";
+        const next = attempts + 1;
+        if(next >= MAX_ATTEMPTS){
+          msg.textContent = "Password salah. Terlalu banyak percobaan — tutup tab ini lalu buka kembali untuk mereset.";
+        } else {
+          msg.textContent = `Password salah. Percobaan ${next} dari ${MAX_ATTEMPTS}.`;
+        }
+      }
+    }
+  </script>
+</body>
+</html>
